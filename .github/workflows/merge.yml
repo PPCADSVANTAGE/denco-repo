@@ -1,0 +1,48 @@
+name: Merge product feeds
+
+on:
+  schedule:
+    # Každou hodinu v :00 (UTC)
+    - cron: "0 * * * *"
+  workflow_dispatch:   # Manuální spuštění z tlačítka v GitHub Actions
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Zabrání spuštění více běhů najednou (starší se zruší)
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  merge-and-publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Merge feeds
+        run: python merge_feeds.py
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public/
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
